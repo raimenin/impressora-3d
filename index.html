@@ -16,16 +16,15 @@
     <meta name="apple-mobile-web-app-title" content="Calculadora 3D">
 
     <style>
-        /* ========================================================
-           AQUI VOCÊ PODE ALTERAR AS CORES DAS LETRAS E DO TEMA
-        ======================================================== */
         :root {
-            --primary: #00ae42;     /* Cor de destaque, títulos e preço (Verde Bambu) */
-            --dark: #121212;        /* Fundo da tela */
-            --card-bg: #1e1e1e;     /* Fundo dos blocos/caixas */
-            --text: #f5f5f5;        /* Cor das letras principais */
-            --text-dim: #a0a0a0;    /* Cor dos rótulos e legendas menores */
-            --border: #333333;      /* Cor das bordas das caixas */
+            --primary: #00ae42;     /* Verde Bambu Lab */
+            --primary-hover: #008f36;
+            --dark: #121212;
+            --card-bg: #1e1e1e;
+            --text: #f5f5f5;
+            --text-dim: #a0a0a0;
+            --border: #333333;
+            --danger: #ef4444;
         }
 
         * {
@@ -38,32 +37,69 @@
         body {
             background-color: var(--dark);
             color: var(--text);
-            padding: 20px;
+            padding: 15px;
             display: flex;
             justify-content: center;
         }
 
         .container {
             width: 100%;
-            max-width: 900px;
+            max-width: 950px;
         }
 
         header {
             text-align: center;
-            margin-bottom: 25px;
+            margin-bottom: 20px;
         }
 
         header h1 {
             color: var(--primary);
             font-size: 1.8rem;
-            margin-bottom: 5px;
+            margin-bottom: 4px;
         }
 
         header p {
             color: var(--text-dim);
-            font-size: 0.95rem;
+            font-size: 0.9rem;
         }
 
+        /* NAVEGAÇÃO DE ABAS */
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            background: #222;
+            padding: 6px;
+            border-radius: 10px;
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 12px;
+            border: none;
+            background: transparent;
+            color: var(--text-dim);
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            border-radius: 8px;
+            transition: all 0.2s ease;
+        }
+
+        .tab-btn.active {
+            background: var(--primary);
+            color: #fff;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* GRID DA CALCULADORA */
         .grid {
             display: grid;
             grid-template-columns: 1fr 1fr;
@@ -154,135 +190,284 @@
             color: #4ade80;
             font-size: 0.95rem;
         }
+
+        .btn-action {
+            width: 100%;
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 12px;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 15px;
+            transition: background 0.2s;
+        }
+
+        .btn-action:hover {
+            background: var(--primary-hover);
+        }
+
+        /* DASHBOARD (ABA DE PRODUTOS FEITOS) */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .kpi-card {
+            background: var(--card-bg);
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 15px;
+            text-align: center;
+        }
+
+        .kpi-card span {
+            font-size: 0.85rem;
+            color: var(--text-dim);
+        }
+
+        .kpi-card strong {
+            display: block;
+            font-size: 1.6rem;
+            color: var(--primary);
+            margin-top: 5px;
+        }
+
+        /* TABELA DE HISTÓRICO */
+        .table-responsive {
+            overflow-x: auto;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+            text-align: left;
+            background: var(--card-bg);
+        }
+
+        th, td {
+            padding: 12px;
+            border-bottom: 1px solid var(--border);
+            white-space: nowrap;
+        }
+
+        th {
+            background: #252525;
+            color: var(--primary);
+        }
+
+        .btn-delete {
+            background: rgba(239, 68, 68, 0.2);
+            color: var(--danger);
+            border: 1px solid var(--danger);
+            padding: 4px 8px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.8rem;
+        }
+
+        .btn-delete:hover {
+            background: var(--danger);
+            color: white;
+        }
     </style>
 </head>
 <body>
 
 <div class="container">
     <header>
-        <h1>Calculadora de Impressão 3D</h1>
-        <p>Precificação Rápida para Bambu Lab Combo / AMS</p>
+        <h1>Calculadora 3D - Bambu Lab</h1>
+        <p>Precificação e Controle de Produção</p>
     </header>
 
-    <div class="grid">
-        <!-- LADO ESQUERDO: ENTRADAS -->
-        <div>
-            <!-- DADOS DO FATIADOR -->
-            <div class="card" style="margin-bottom: 20px;">
-                <h2>1. Dados da Peça (Bambu Studio)</h2>
-                
-                <div class="input-group">
-                    <label>Peso Total do Filamento (Gramas)</label>
-                    <input type="number" id="grams" value="85" step="1" oninput="calcular()">
-                </div>
+    <!-- NAVEGAÇÃO POR ABAS -->
+    <div class="tabs">
+        <button class="tab-btn active" onclick="trocarAba('calc')">🖩 Calculadora</button>
+        <button class="tab-btn" onclick="trocarAba('historico')">📊 Produtos Feitos & Lucro</button>
+    </div>
 
-                <div class="input-group">
-                    <label>Tempo de Impressão</label>
-                    <div class="row-inputs">
-                        <input type="number" id="hours" value="3" placeholder="Horas" oninput="calcular()">
-                        <input type="number" id="minutes" value="45" placeholder="Minutos" oninput="calcular()">
+    <!-- ABA 1: CALCULADORA -->
+    <div id="aba-calc" class="tab-content active">
+        <div class="grid">
+            <!-- LADO ESQUERDO: ENTRADAS -->
+            <div>
+                <div class="card" style="margin-bottom: 20px;">
+                    <h2>1. Dados da Peça (Bambu Studio)</h2>
+                    
+                    <div class="input-group">
+                        <label>Nome do Projeto / Peça</label>
+                        <input type="text" id="piece_name" value="Vaso Decorativo AMS">
+                    </div>
+
+                    <div class="input-group">
+                        <label>Peso Total do Filamento (Gramas)</label>
+                        <input type="number" id="grams" value="85" step="1" oninput="calcular()">
+                    </div>
+
+                    <div class="input-group">
+                        <label>Tempo de Impressão</label>
+                        <div class="row-inputs">
+                            <input type="number" id="hours" value="3" placeholder="Horas" oninput="calcular()">
+                            <input type="number" id="minutes" value="45" placeholder="Minutos" oninput="calcular()">
+                        </div>
+                    </div>
+
+                    <div class="input-group">
+                        <label>Margem de Lucro Desejada (%)</label>
+                        <input type="number" id="margin" value="100" step="10" oninput="calcular()">
                     </div>
                 </div>
 
-                <div class="input-group">
-                    <label>Margem de Lucro Desejada (%)</label>
-                    <input type="number" id="margin" value="100" step="10" oninput="calcular()">
+                <div class="card">
+                    <h2>2. Parâmetros de Custo</h2>
+                    
+                    <div class="row-inputs">
+                        <div class="input-group">
+                            <label>Filamento (R$/kg)</label>
+                            <input type="number" id="cost_filament" value="100" oninput="calcular()">
+                        </div>
+                        <div class="input-group">
+                            <label>Energia (R$/kWh)</label>
+                            <input type="number" id="cost_energy" value="1.31" step="0.01" oninput="calcular()">
+                        </div>
+                    </div>
+
+                    <div class="row-inputs">
+                        <div class="input-group">
+                            <label>Desgaste Máquina (R$/h)</label>
+                            <input type="number" id="cost_depreciation" value="2.00" step="0.5" oninput="calcular()">
+                        </div>
+                        <div class="input-group">
+                            <label>Taxa de Falha (%)</label>
+                            <input type="number" id="tax_failure" value="10" oninput="calcular()">
+                        </div>
+                    </div>
+
+                    <div class="row-inputs">
+                        <div class="input-group">
+                            <label>Sua Hora (R$/h)</label>
+                            <input type="number" id="labor_rate" value="25" oninput="calcular()">
+                        </div>
+                        <div class="input-group">
+                            <label>Tempo Mão de Obra (min)</label>
+                            <input type="number" id="labor_time" value="15" oninput="calcular()">
+                        </div>
+                    </div>
                 </div>
             </div>
 
-            <!-- CONFIGURAÇÕES DE CUSTO -->
-            <div class="card">
-                <h2>2. Parâmetros de Custo</h2>
-                
-                <div class="row-inputs">
-                    <div class="input-group">
-                        <label>Filamento (R$/kg)</label>
-                        <input type="number" id="cost_filament" value="100" oninput="calcular()">
-                    </div>
-                    <div class="input-group">
-                        <label>Energia (R$/kWh)</label>
-                        <input type="number" id="cost_energy" value="0.90" step="0.05" oninput="calcular()">
-                    </div>
-                </div>
+            <!-- LADO DIREITO: RESUMO -->
+            <div>
+                <div class="card results">
+                    <h2>Resumo da Peça</h2>
 
-                <div class="row-inputs">
-                    <div class="input-group">
-                        <label>Desgaste Máquina (R$/h)</label>
-                        <input type="number" id="cost_depreciation" value="2.00" step="0.5" oninput="calcular()">
+                    <div class="result-item">
+                        <span>Custo do Filamento:</span>
+                        <strong id="res_filament">R$ 0,00</strong>
                     </div>
-                    <div class="input-group">
-                        <label>Taxa de Falha (%)</label>
-                        <input type="number" id="tax_failure" value="10" oninput="calcular()">
-                    </div>
-                </div>
 
-                <div class="row-inputs">
-                    <div class="input-group">
-                        <label>Sua Hora (R$/h)</label>
-                        <input type="number" id="labor_rate" value="25" oninput="calcular()">
+                    <div class="result-item">
+                        <span>Energia Elétrica:</span>
+                        <strong id="res_energy">R$ 0,00</strong>
                     </div>
-                    <div class="input-group">
-                        <label>Tempo Mão de Obra (min)</label>
-                        <input type="number" id="labor_time" value="15" oninput="calcular()">
+
+                    <div class="result-item">
+                        <span>Desgaste / Manutenção:</span>
+                        <strong id="res_machine">R$ 0,00</strong>
                     </div>
+
+                    <div class="result-item">
+                        <span>Mão de Obra:</span>
+                        <strong id="res_labor">R$ 0,00</strong>
+                    </div>
+
+                    <div class="result-item">
+                        <span>Taxa de Segurança / Falha:</span>
+                        <strong id="res_risk">R$ 0,00</strong>
+                    </div>
+
+                    <div class="result-item" style="border-top: 1px solid var(--primary); margin-top: 10px; font-weight: bold;">
+                        <span>CUSTO TOTAL DE PRODUÇÃO:</span>
+                        <span id="res_total_cost" style="color: #ff9800;">R$ 0,00</span>
+                    </div>
+
+                    <div class="highlight-box">
+                        <label style="color: #ccc; font-size: 0.9rem;">PREÇO SUGERIDO DE VENDA</label>
+                        <div class="price" id="res_sale_price">R$ 0,00</div>
+                        <div class="profit">Seu Lucro Líquido: <strong id="res_profit">R$ 0,00</strong></div>
+                    </div>
+
+                    <button class="btn-action" onclick="salvarProduto()">➕ Salvar nos Produtos Feitos</button>
                 </div>
             </div>
         </div>
+    </div>
 
-        <!-- LADO DIREITO: RESULTADOS -->
-        <div>
-            <div class="card results">
-                <h2>Resumo dos Custos</h2>
+    <!-- ABA 2: PRODUTOS FEITOS / DASHBOARD -->
+    <div id="aba-historico" class="tab-content">
+        <!-- CARDS DE METAS GERAIS -->
+        <div class="kpi-grid">
+            <div class="kpi-card">
+                <span>Total de Peças Feitas</span>
+                <strong id="dash_count">0</strong>
+            </div>
+            <div class="kpi-card">
+                <span>Filamento Usado</span>
+                <strong id="dash_filament_g">0 g</strong>
+                <small id="dash_filament_rs" style="color: var(--text-dim);">(R$ 0,00)</small>
+            </div>
+            <div class="kpi-card">
+                <span>Faturamento Total</span>
+                <strong id="dash_revenue" style="color: #4ade80;">R$ 0,00</strong>
+            </div>
+            <div class="kpi-card">
+                <span>LUCRO LÍQUIDO TOTAL</span>
+                <strong id="dash_profit" style="color: #00ae42;">R$ 0,00</strong>
+            </div>
+        </div>
 
-                <div class="result-item">
-                    <span>Custo do Filamento:</span>
-                    <strong id="res_filament">R$ 0,00</strong>
-                </div>
-
-                <div class="result-item">
-                    <span>Energia Elétrica:</span>
-                    <strong id="res_energy">R$ 0,00</strong>
-                </div>
-
-                <div class="result-item">
-                    <span>Desgaste / Manutenção:</span>
-                    <strong id="res_machine">R$ 0,00</strong>
-                </div>
-
-                <div class="result-item">
-                    <span>Mão de Obra:</span>
-                    <strong id="res_labor">R$ 0,00</strong>
-                </div>
-
-                <div class="result-item">
-                    <span>Adicional de Risco/Falha:</span>
-                    <strong id="res_risk">R$ 0,00</strong>
-                </div>
-
-                <div class="result-item" style="border-top: 1px solid var(--primary); margin-top: 10px; font-weight: bold;">
-                    <span>CUSTO REAL DE PRODUÇÃO:</span>
-                    <span id="res_total_cost" style="color: #ff9800;">R$ 0,00</span>
-                </div>
-
-                <div class="highlight-box">
-                    <label style="color: #ccc; font-size: 0.9rem;">PREÇO SUGERIDO DE VENDA</label>
-                    <div class="price" id="res_sale_price">R$ 0,00</div>
-                    <div class="profit">Seu Lucro Líquido: <strong id="res_profit">R$ 0,00</strong></div>
-                </div>
+        <div class="card">
+            <h2>Histórico de Produção</h2>
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Data</th>
+                            <th>Produto</th>
+                            <th>Peso (g)</th>
+                            <th>Custo Filam.</th>
+                            <th>Custo Total</th>
+                            <th>Preço Venda</th>
+                            <th>Lucro</th>
+                            <th>Ação</th>
+                        </tr>
+                    </thead>
+                    <tbody id="historico_tbody">
+                        <!-- Linhas geradas automaticamente via JavaScript -->
+                    </tbody>
+                </table>
             </div>
         </div>
     </div>
 </div>
 
 <script>
+    // Variáveis globais para armazenar os cálculos atuais
+    let atualCalculo = {};
+
     function calcular() {
-        // Entradas
         const grams = parseFloat(document.getElementById('grams').value) || 0;
         const hours = parseFloat(document.getElementById('hours').value) || 0;
         const minutes = parseFloat(document.getElementById('minutes').value) || 0;
         const margin = parseFloat(document.getElementById('margin').value) || 0;
 
-        // Custos
         const costFilamentKg = parseFloat(document.getElementById('cost_filament').value) || 0;
         const costKwh = parseFloat(document.getElementById('cost_energy').value) || 0;
         const costDepreciationH = parseFloat(document.getElementById('cost_depreciation').value) || 0;
@@ -290,9 +475,8 @@
         const laborRate = parseFloat(document.getElementById('labor_rate').value) || 0;
         const laborTimeMin = parseFloat(document.getElementById('labor_time').value) || 0;
 
-        // Cálculos
         const totalHours = hours + (minutes / 60);
-        const powerKw = 0.15; // Média de consumo da Bambu Lab (150W)
+        const powerKw = 0.15; // Média Bambu Lab (150W)
 
         const cFilament = (grams / 1000) * costFilamentKg;
         const cEnergy = totalHours * powerKw * costKwh;
@@ -306,7 +490,15 @@
         const salePrice = totalCost * (1 + (margin / 100));
         const profit = salePrice - totalCost;
 
-        // Atualizar tela em formato Moeda Real (BRL)
+        // Guardar para poder salvar depois
+        atualCalculo = {
+            grams,
+            cFilament,
+            totalCost,
+            salePrice,
+            profit
+        };
+
         const formatBRL = (val) => val.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
         document.getElementById('res_filament').innerText = formatBRL(cFilament);
@@ -319,10 +511,111 @@
         document.getElementById('res_profit').innerText = formatBRL(profit);
     }
 
-    // Executa o primeiro cálculo ao abrir a página
+    // NAVEGAÇÃO DE ABAS
+    function trocarAba(aba) {
+        document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+        document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+
+        if (aba === 'calc') {
+            document.querySelectorAll('.tab-btn')[0].classList.add('active');
+            document.getElementById('aba-calc').classList.add('active');
+        } else {
+            document.querySelectorAll('.tab-btn')[1].classList.add('active');
+            document.getElementById('aba-historico').classList.add('active');
+            atualizarDashboard();
+        }
+    }
+
+    // BANCO DE DADOS LOCAL (LocalStorage)
+    function obterHistorico() {
+        return JSON.parse(localStorage.getItem('bambu_historico')) || [];
+    }
+
+    function salvarHistorico(lista) {
+        localStorage.setItem('bambu_historico', JSON.stringify(lista));
+    }
+
+    function salvarProduto() {
+        const nome = document.getElementById('piece_name').value.trim() || 'Peça Sem Nome';
+        const hoje = new Date().toLocaleDateString('pt-BR');
+
+        const novoProduto = {
+            id: Date.now(),
+            data: hoje,
+            nome: nome,
+            grams: atualCalculo.grams,
+            cFilament: atualCalculo.cFilament,
+            totalCost: atualCalculo.totalCost,
+            salePrice: atualCalculo.salePrice,
+            profit: atualCalculo.profit
+        };
+
+        const lista = obterHistorico();
+        lista.unshift(novoProduto); // Adiciona no início da lista
+        salvarHistorico(lista);
+
+        alert(`✅ "${nome}" salvo no histórico!`);
+        trocarAba('historico');
+    }
+
+    function removerProduto(id) {
+        if (confirm("Deseja realmente apagar este registro?")) {
+            let lista = obterHistorico();
+            lista = lista.filter(item => item.id !== id);
+            salvarHistorico(lista);
+            atualizarDashboard();
+        }
+    }
+
+    function atualizarDashboard() {
+        const lista = obterHistorico();
+        const tbody = document.getElementById('historico_tbody');
+        tbody.innerHTML = '';
+
+        let totalGrams = 0;
+        let totalFilamentRs = 0;
+        let totalRevenue = 0;
+        let totalProfit = 0;
+
+        const formatBRL = (val) => val.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
+        if (lista.length === 0) {
+            tbody.innerHTML = `<tr><td colspan="8" style="text-align: center; color: var(--text-dim); padding: 20px;">Nenhum produto registrado ainda. Calcule uma peça e clique em "Salvar nos Produtos Feitos".</td></tr>`;
+        }
+
+        lista.forEach(item => {
+            totalGrams += item.grams;
+            totalFilamentRs += item.cFilament;
+            totalRevenue += item.salePrice;
+            totalProfit += item.profit;
+
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>${item.data}</td>
+                <td><strong>${item.nome}</strong></td>
+                <td>${item.grams} g</td>
+                <td>${formatBRL(item.cFilament)}</td>
+                <td>${formatBRL(item.totalCost)}</td>
+                <td style="color: #4ade80;"><strong>${formatBRL(item.salePrice)}</strong></td>
+                <td style="color: #00ae42;"><strong>${formatBRL(item.profit)}</strong></td>
+                <td><button class="btn-delete" onclick="removerProduto(${item.id})">🗑️</button></td>
+            `;
+            tbody.appendChild(tr);
+        });
+
+        // Atualizar os Cards do Topo
+        document.getElementById('dash_count').innerText = lista.length;
+        document.getElementById('dash_filament_g').innerText = totalGrams >= 1000 
+            ? (totalGrams / 1000).toFixed(2) + ' kg' 
+            : totalGrams + ' g';
+        document.getElementById('dash_filament_rs').innerText = `(${formatBRL(totalFilamentRs)})`;
+        document.getElementById('dash_revenue').innerText = formatBRL(totalRevenue);
+        document.getElementById('dash_profit').innerText = formatBRL(totalProfit);
+    }
+
+    // Inicialização
     calcular();
 </script>
 
 </body>
 </html>
-```
