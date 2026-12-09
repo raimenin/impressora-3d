@@ -27,6 +27,7 @@
             --danger: #ef4444;
             --blue: #3b82f6;
             --blue-hover: #2563eb;
+            --purple: #8b5cf6;
         }
 
         * {
@@ -313,14 +314,14 @@
         .backup-buttons {
             display: flex;
             flex-wrap: wrap;
-            gap: 12px;
+            gap: 10px;
             margin-top: 10px;
         }
 
         .btn-backup {
             flex: 1;
-            min-width: 160px;
-            padding: 10px 14px;
+            min-width: 180px;
+            padding: 11px 14px;
             border: 1px solid var(--border);
             background: #2a2a2a;
             color: #fff;
@@ -340,9 +341,23 @@
             color: var(--primary);
         }
 
-        .btn-backup-blue:hover {
-            border-color: var(--blue);
-            color: var(--blue);
+        .btn-cloud-drive {
+            background: rgba(0, 174, 66, 0.15);
+            border-color: var(--primary);
+            color: #4ade80;
+        }
+
+        .btn-cloud-drive:hover {
+            background: var(--primary);
+            color: white;
+        }
+
+        .sync-box {
+            background: #181818;
+            border: 1px dashed var(--border);
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 15px;
         }
     </style>
 </head>
@@ -354,7 +369,7 @@
         <p>Precificação e Controle de Produção</p>
     </header>
 
-    <!-- NAVEGAÇÃO POR ABAS COM ÍCONES VETORIAIS -->
+    <!-- NAVEGAÇÃO POR ABAS -->
     <div class="tabs">
         <button class="tab-btn active" onclick="trocarAba('calc')">
             <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -424,7 +439,7 @@
                     <div class="row-inputs">
                         <div class="input-group">
                             <label>Filamento (R$/kg)</label>
-                            <input type="number" id="cost_filament" value="135" oninput="calcular()">
+                            <input type="number" id="cost_filament" value="100" oninput="calcular()">
                         </div>
                         <div class="input-group">
                             <label>Energia (R$/kWh)</label>
@@ -595,25 +610,52 @@
             </div>
         </div>
 
-        <!-- CARD DE BACKUP E SEGURANÇA -->
+        <!-- CARD DE NUVEM E BACKUP -->
         <div class="card">
-            <h2>💾 Backup e Segurança dos Dados</h2>
-            <p style="color: var(--text-dim); font-size: 0.85rem; margin-bottom: 12px;">
-                Seus dados ficam salvos no navegador. Faça um backup regular para não perder seu histórico ou para transferir para outro celular/PC.
+            <h2>☁️ Backup e Sincronização em Nuvem</h2>
+
+            <!-- OPÇÃO 1: NUVEM PESSOAL (GOOGLE DRIVE / WHATSAPP) -->
+            <label style="color: #fff; font-size: 0.95rem; margin-top: 5px;">1. Nuvem Pessoal (Google Drive / WhatsApp / Arquivo)</label>
+            <p style="color: var(--text-dim); font-size: 0.85rem; margin-bottom: 10px;">
+                No celular, clique no botão verde para salvar direto no seu Google Drive ou enviar para seu WhatsApp.
             </p>
             <div class="backup-buttons">
-                <button class="btn-backup" onclick="exportarBackup()">
-                    📥 Baixar Arquivo de Backup (JSON)
+                <button class="btn-backup btn-cloud-drive" onclick="salvarNuvemPessoal()">
+                    ☁️ Salvar no Google Drive / WhatsApp
+                </button>
+                <button class="btn-backup" onclick="exportarBackupArquivo()">
+                    💾 Baixar Arquivo JSON
                 </button>
                 <button class="btn-backup" onclick="document.getElementById('import_file').click()">
-                    📤 Restaurar Backup Salvo
+                    📂 Restaurar de Arquivo
                 </button>
-                <button class="btn-backup btn-backup-blue" onclick="exportarCSV()">
-                    📊 Exportar para Excel (.CSV)
+                <button class="btn-backup" onclick="exportarCSV()">
+                    📊 Baixar Planilha Excel (.CSV)
                 </button>
             </div>
-            <!-- Input oculto para carregar arquivo -->
-            <input type="file" id="import_file" accept=".json" style="display: none;" onchange="importarBackup(event)">
+            <input type="file" id="import_file" accept=".json" style="display: none;" onchange="importarBackupArquivo(event)">
+
+            <!-- OPÇÃO 2: NUVEM SINCRONIZADA (JSONBIN) -->
+            <div class="sync-box">
+                <label style="color: #fff; font-size: 0.95rem;">2. Sincronizar Entre Celular e Computador (Opcional)</label>
+                <p style="color: var(--text-dim); font-size: 0.85rem; margin-bottom: 12px;">
+                    Use uma chave gratuita do <strong>JSONBin.io</strong> para enviar os dados de um aparelho e carregar em outro.
+                </p>
+
+                <div class="row-inputs" style="margin-bottom: 10px;">
+                    <input type="text" id="cloud_key" placeholder="Sua Chave Mestra (X-Master-Key)">
+                    <input type="text" id="cloud_bin_id" placeholder="ID da Nuvem (Bin ID)">
+                </div>
+
+                <div class="backup-buttons">
+                    <button class="btn-backup" style="border-color: var(--purple); color: #c084fc;" onclick="salvarNuvemSincronizada()">
+                        ☁️ Subir para Nuvem
+                    </button>
+                    <button class="btn-backup" style="border-color: var(--purple); color: #c084fc;" onclick="carregarNuvemSincronizada()">
+                        📥 Puxar da Nuvem
+                    </button>
+                </div>
+            </div>
         </div>
 
     </div>
@@ -623,6 +665,10 @@
     let atualCalculo = {};
 
     document.getElementById('piece_date').value = new Date().toISOString().split('T')[0];
+
+    // Carregar chaves de nuvem salvas anteriormente
+    document.getElementById('cloud_key').value = localStorage.getItem('bambu_cloud_key') || '';
+    document.getElementById('cloud_bin_id').value = localStorage.getItem('bambu_cloud_bin') || '';
 
     function calcular() {
         const grams = parseFloat(document.getElementById('grams').value) || 0;
@@ -638,7 +684,7 @@
         const laborTimeMin = parseFloat(document.getElementById('labor_time').value) || 0;
 
         const totalHours = hours + (minutes / 60);
-        const powerKw = 0.15; // Média Bambu Lab (150W)
+        const powerKw = 0.15;
 
         const cFilament = (grams / 1000) * costFilamentKg;
         const cEnergy = totalHours * powerKw * costKwh;
@@ -759,7 +805,6 @@
         const listaCompleta = obterHistorico();
         const formatBRL = (val) => val.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
-        // CONTROLE MÊS A MÊS
         const mesesMap = {};
         listaCompleta.forEach(item => {
             const mesChave = item.dataMes || (item.dataISO ? item.dataISO.slice(0, 7) : 'Outros');
@@ -795,7 +840,6 @@
             });
         }
 
-        // APLICAR FILTROS
         const tipoFiltro = document.getElementById('filter_type').value;
         const mesSelecionado = document.getElementById('filter_month_val').value;
         const dataSelecionada = document.getElementById('filter_date_val').value;
@@ -849,12 +893,44 @@
         document.getElementById('dash_profit').innerText = formatBRL(totalProfit);
     }
 
-    // ==========================================
-    // FUNÇÕES DE BACKUP E EXPORTAÇÃO
-    // ==========================================
+    // ==========================================================
+    // BACKUP E NUVEM
+    // ==========================================================
 
-    // 1. Exportar Backup em JSON
-    function exportarBackup() {
+    // 1. SALVAR NUVEM PESSOAL (GOOGLE DRIVE / WHATSAPP NO CELULAR)
+    async function salvarNuvemPessoal() {
+        const dados = obterHistorico();
+        if (dados.length === 0) {
+            alert("Não há dados para salvar ainda.");
+            return;
+        }
+
+        const hoje = new Date().toISOString().split('T')[0];
+        const nomeArquivo = `backup_impressoes3d_${hoje}.json`;
+        const jsonStr = JSON.stringify(dados, null, 2);
+        const blob = new Blob([jsonStr], { type: 'application/json' });
+        const file = new File([blob], nomeArquivo, { type: 'application/json' });
+
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+            try {
+                await navigator.share({
+                    title: 'Backup Impressões 3D',
+                    text: `Backup de peças e lucros Bambu Lab (${hoje})`,
+                    files: [file]
+                });
+            } catch (err) {
+                if (err.name !== 'AbortError') {
+                    exportarBackupArquivo();
+                }
+            }
+        } else {
+            alert("No computador, o arquivo será baixado para você arrastar para o seu Google Drive!");
+            exportarBackupArquivo();
+        }
+    }
+
+    // 2. BAIXAR ARQUIVO JSON
+    function exportarBackupArquivo() {
         const dados = obterHistorico();
         if (dados.length === 0) {
             alert("Não há dados para exportar ainda.");
@@ -871,8 +947,8 @@
         downloadAnchor.remove();
     }
 
-    // 2. Importar / Restaurar Backup
-    function importarBackup(event) {
+    // 3. RESTAURAR ARQUIVO JSON
+    function importarBackupArquivo(event) {
         const file = event.target.files[0];
         if (!file) return;
 
@@ -881,30 +957,28 @@
             try {
                 const dadosImportados = JSON.parse(e.target.result);
                 if (Array.isArray(dadosImportados)) {
-                    if (confirm("Deseja SUBSTITUIR o histórico atual pelo deste arquivo?\n\n- Clique em 'OK' para Substituir tudo.\n- Clique em 'Cancelar' para apenas JUNTAR com os dados que já existem.")) {
+                    if (confirm("Deseja SUBSTITUIR o histórico atual pelo deste arquivo?\n\n- OK: Substitui tudo.\n- Cancelar: Junta com os dados atuais sem duplicar.")) {
                         salvarHistorico(dadosImportados);
                     } else {
-                        // Mesclar sem duplicar IDs
                         const atuais = obterHistorico();
                         const idsAtuais = new Set(atuais.map(i => i.id));
                         const novos = dadosImportados.filter(i => !idsAtuais.has(i.id));
                         salvarHistorico([...atuais, ...novos]);
                     }
                     atualizarDashboard();
-                    alert("✅ Backup restaurado com sucesso!");
+                    alert("✅ Dados restaurados com sucesso!");
                 } else {
-                    alert("❌ O arquivo selecionado não é um backup válido.");
+                    alert("❌ O arquivo não possui um formato válido.");
                 }
             } catch (err) {
-                alert("❌ Erro ao ler o arquivo de backup.");
+                alert("❌ Erro ao ler o arquivo.");
             }
-            // Limpa o input para poder selecionar o mesmo arquivo se quiser
             event.target.value = '';
         };
         reader.readAsText(file);
     }
 
-    // 3. Exportar para Planilha Excel (.CSV)
+    // 4. EXCEL .CSV
     function exportarCSV() {
         const dados = obterHistorico();
         if (dados.length === 0) {
@@ -929,9 +1003,92 @@
         link.remove();
     }
 
+    // 5. SINCRONIZAÇÃO EM NUVEM VIA JSONBIN.IO (ENTRE APARELHOS)
+    async function salvarNuvemSincronizada() {
+        const apiKey = document.getElementById('cloud_key').value.trim();
+        let binId = document.getElementById('cloud_bin_id').value.trim();
+        const dados = obterHistorico();
+
+        if (!apiKey) {
+            alert("Para sincronizar entre aparelhos, cole sua Master Key do site JSONBin.io no campo correspondente.");
+            return;
+        }
+
+        localStorage.setItem('bambu_cloud_key', apiKey);
+
+        try {
+            let url = "https://api.jsonbin.io/v3/b";
+            let method = "POST";
+            let headers = {
+                "Content-Type": "application/json",
+                "X-Master-Key": apiKey
+            };
+
+            if (binId) {
+                url = `https://api.jsonbin.io/v3/b/${binId}`;
+                method = "PUT";
+            } else {
+                headers["X-Bin-Name"] = "bambu_3d_historico";
+            }
+
+            const res = await fetch(url, {
+                method: method,
+                headers: headers,
+                body: JSON.stringify(dados)
+            });
+
+            const resData = await res.json();
+
+            if (res.ok) {
+                if (!binId && resData.metadata?.id) {
+                    binId = resData.metadata.id;
+                    document.getElementById('cloud_bin_id').value = binId;
+                    localStorage.setItem('bambu_cloud_bin', binId);
+                }
+                alert(`☁️ Dados salvos na nuvem com sucesso!\n\nID da sua Nuvem: ${binId}\n(Copie este ID para colocar no outro aparelho)`);
+            } else {
+                alert(`❌ Erro ao salvar na nuvem: ${resData.message || 'Verifique sua chave'}`);
+            }
+        } catch (e) {
+            alert("❌ Erro de conexão com a nuvem.");
+        }
+    }
+
+    async function carregarNuvemSincronizada() {
+        const apiKey = document.getElementById('cloud_key').value.trim();
+        const binId = document.getElementById('cloud_bin_id').value.trim();
+
+        if (!apiKey || !binId) {
+            alert("Preencha a Chave e o ID da Nuvem para buscar os dados.");
+            return;
+        }
+
+        localStorage.setItem('bambu_cloud_key', apiKey);
+        localStorage.setItem('bambu_cloud_bin', binId);
+
+        try {
+            const res = await fetch(`https://api.jsonbin.io/v3/b/${binId}/latest`, {
+                headers: { "X-Master-Key": apiKey }
+            });
+
+            const resData = await res.json();
+
+            if (res.ok && Array.isArray(resData.record)) {
+                if (confirm("Deseja carregar os dados da nuvem e substituir os dados locais?")) {
+                    salvarHistorico(resData.record);
+                    atualizarDashboard();
+                    alert("✅ Dados da nuvem carregados com sucesso!");
+                }
+            } else {
+                alert(`❌ Não foi possível carregar os dados da nuvem.`);
+            }
+        } catch (e) {
+            alert("❌ Erro de conexão ao buscar dados da nuvem.");
+        }
+    }
+
     calcular();
 </script>
 
 </body>
 </html>
-```
