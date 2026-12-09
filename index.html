@@ -9,7 +9,7 @@
     <link rel="icon" type="image/png" sizes="192x192" href="https://img.icons8.com/fluency/192/3d-printer.png">
     <link rel="apple-touch-icon" sizes="180x180" href="https://img.icons8.com/fluency/192/3d-printer.png">
     
-    <!-- Configurações para abrir como Aplicativo no Celular -->
+    <!-- Configurações PWA para Celular -->
     <meta name="theme-color" content="#00ae42">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -117,6 +117,7 @@
             border: 1px solid var(--border);
             border-radius: 12px;
             padding: 20px;
+            margin-bottom: 20px;
         }
 
         .card h2 {
@@ -138,7 +139,7 @@
             margin-bottom: 4px;
         }
 
-        input {
+        input, select {
             width: 100%;
             background: #2a2a2a;
             border: 1px solid var(--border);
@@ -148,7 +149,7 @@
             font-size: 1rem;
         }
 
-        input:focus {
+        input:focus, select:focus {
             outline: none;
             border-color: var(--primary);
         }
@@ -209,12 +210,30 @@
             background: var(--primary-hover);
         }
 
-        /* DASHBOARD (ABA DE PRODUTOS FEITOS) */
+        /* FILTROS E CONTROLES */
+        .filter-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            align-items: center;
+            background: #252525;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border: 1px solid var(--border);
+        }
+
+        .filter-item {
+            flex: 1;
+            min-width: 180px;
+        }
+
+        /* DASHBOARD (CARDS KPI) */
         .kpi-grid {
             display: grid;
             grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
             gap: 15px;
-            margin-bottom: 25px;
+            margin-bottom: 20px;
         }
 
         .kpi-card {
@@ -237,7 +256,7 @@
             margin-top: 5px;
         }
 
-        /* TABELA DE HISTÓRICO */
+        /* TABELAS */
         .table-responsive {
             overflow-x: auto;
             border-radius: 8px;
@@ -296,14 +315,19 @@
     <!-- ABA 1: CALCULADORA -->
     <div id="aba-calc" class="tab-content active">
         <div class="grid">
-            <!-- LADO ESQUERDO: ENTRADAS -->
+            <!-- ENTRADAS -->
             <div>
-                <div class="card" style="margin-bottom: 20px;">
+                <div class="card">
                     <h2>1. Dados da Peça (Bambu Studio)</h2>
                     
                     <div class="input-group">
                         <label>Nome do Projeto / Peça</label>
                         <input type="text" id="piece_name" value="Vaso Decorativo AMS">
+                    </div>
+
+                    <div class="input-group">
+                        <label>Data de Produção</label>
+                        <input type="date" id="piece_date">
                     </div>
 
                     <div class="input-group">
@@ -363,7 +387,7 @@
                 </div>
             </div>
 
-            <!-- LADO DIREITO: RESUMO -->
+            <!-- RESULTADOS -->
             <div>
                 <div class="card results">
                     <h2>Resumo da Peça</h2>
@@ -410,16 +434,39 @@
         </div>
     </div>
 
-    <!-- ABA 2: PRODUTOS FEITOS / DASHBOARD -->
+    <!-- ABA 2: PRODUTOS FEITOS E CONTROLE FINANCEIRO -->
     <div id="aba-historico" class="tab-content">
-        <!-- CARDS DE METAS GERAIS -->
+        
+        <!-- BARRA DE FILTROS -->
+        <div class="filter-container">
+            <div class="filter-item">
+                <label>Filtrar Visualização Por:</label>
+                <select id="filter_type" onchange="ajustarTipoFiltro()">
+                    <option value="todos">Todo o Período (Geral)</option>
+                    <option value="mes">Por Mês Específico</option>
+                    <option value="data">Por Data Específica</option>
+                </select>
+            </div>
+
+            <div class="filter-item" id="box_filter_month" style="display: none;">
+                <label>Selecione o Mês/Ano:</label>
+                <input type="month" id="filter_month_val" onchange="atualizarDashboard()">
+            </div>
+
+            <div class="filter-item" id="box_filter_date" style="display: none;">
+                <label>Selecione a Data:</label>
+                <input type="date" id="filter_date_val" onchange="atualizarDashboard()">
+            </div>
+        </div>
+
+        <!-- CARDS DE METAS DO FILTRO -->
         <div class="kpi-grid">
             <div class="kpi-card">
-                <span>Total de Peças Feitas</span>
+                <span>Peças no Período</span>
                 <strong id="dash_count">0</strong>
             </div>
             <div class="kpi-card">
-                <span>Filamento Usado</span>
+                <span>Filamento Gasto</span>
                 <strong id="dash_filament_g">0 g</strong>
                 <small id="dash_filament_rs" style="color: var(--text-dim);">(R$ 0,00)</small>
             </div>
@@ -428,13 +475,36 @@
                 <strong id="dash_revenue" style="color: #4ade80;">R$ 0,00</strong>
             </div>
             <div class="kpi-card">
-                <span>LUCRO LÍQUIDO TOTAL</span>
+                <span>LUCRO LÍQUIDO</span>
                 <strong id="dash_profit" style="color: #00ae42;">R$ 0,00</strong>
             </div>
         </div>
 
+        <!-- CONTROLE MÊS A MÊS -->
         <div class="card">
-            <h2>Histórico de Produção</h2>
+            <h2>Controle de Lucros Mês a Mês</h2>
+            <div class="table-responsive">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Mês / Ano</th>
+                            <th>Qtd. Peças</th>
+                            <th>Filamento Gasto</th>
+                            <th>Custo Total</th>
+                            <th>Faturamento</th>
+                            <th>Lucro Líquido</th>
+                        </tr>
+                    </thead>
+                    <tbody id="mensal_tbody">
+                        <!-- Gerado automaticamente via JS -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- TABELA DE ITENS INDIVIDUAIS -->
+        <div class="card">
+            <h2>Peças Produzidas (Detalhamento)</h2>
             <div class="table-responsive">
                 <table>
                     <thead>
@@ -450,17 +520,20 @@
                         </tr>
                     </thead>
                     <tbody id="historico_tbody">
-                        <!-- Linhas geradas automaticamente via JavaScript -->
+                        <!-- Gerado automaticamente via JS -->
                     </tbody>
                 </table>
             </div>
         </div>
+
     </div>
 </div>
 
 <script>
-    // Variáveis globais para armazenar os cálculos atuais
     let atualCalculo = {};
+
+    // Data de hoje padrão para novos registros
+    document.getElementById('piece_date').value = new Date().toISOString().split('T')[0];
 
     function calcular() {
         const grams = parseFloat(document.getElementById('grams').value) || 0;
@@ -490,7 +563,6 @@
         const salePrice = totalCost * (1 + (margin / 100));
         const profit = salePrice - totalCost;
 
-        // Guardar para poder salvar depois
         atualCalculo = {
             grams,
             cFilament,
@@ -511,7 +583,6 @@
         document.getElementById('res_profit').innerText = formatBRL(profit);
     }
 
-    // NAVEGAÇÃO DE ABAS
     function trocarAba(aba) {
         document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
         document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
@@ -526,7 +597,24 @@
         }
     }
 
-    // BANCO DE DADOS LOCAL (LocalStorage)
+    function ajustarTipoFiltro() {
+        const tipo = document.getElementById('filter_type').value;
+        const boxMonth = document.getElementById('box_filter_month');
+        const boxDate = document.getElementById('box_filter_date');
+
+        boxMonth.style.display = tipo === 'mes' ? 'block' : 'none';
+        boxDate.style.display = tipo === 'data' ? 'block' : 'none';
+
+        if (tipo === 'mes' && !document.getElementById('filter_month_val').value) {
+            document.getElementById('filter_month_val').value = new Date().toISOString().slice(0, 7);
+        }
+        if (tipo === 'data' && !document.getElementById('filter_date_val').value) {
+            document.getElementById('filter_date_val').value = new Date().toISOString().split('T')[0];
+        }
+
+        atualizarDashboard();
+    }
+
     function obterHistorico() {
         return JSON.parse(localStorage.getItem('bambu_historico')) || [];
     }
@@ -537,11 +625,16 @@
 
     function salvarProduto() {
         const nome = document.getElementById('piece_name').value.trim() || 'Peça Sem Nome';
-        const hoje = new Date().toLocaleDateString('pt-BR');
+        const dataInput = document.getElementById('piece_date').value || new Date().toISOString().split('T')[0];
+
+        const [ano, mes, dia] = dataInput.split('-');
+        const dataExibicao = `${dia}/${mes}/${ano}`;
 
         const novoProduto = {
             id: Date.now(),
-            data: hoje,
+            dataISO: dataInput,      // YYYY-MM-DD
+            dataMes: `${ano}-${mes}`, // YYYY-MM
+            dataExibicao: dataExibicao,
             nome: nome,
             grams: atualCalculo.grams,
             cFilament: atualCalculo.cFilament,
@@ -551,15 +644,15 @@
         };
 
         const lista = obterHistorico();
-        lista.unshift(novoProduto); // Adiciona no início da lista
+        lista.unshift(novoProduto);
         salvarHistorico(lista);
 
-        alert(`✅ "${nome}" salvo no histórico!`);
+        alert(`✅ "${nome}" salvo com sucesso!`);
         trocarAba('historico');
     }
 
     function removerProduto(id) {
-        if (confirm("Deseja realmente apagar este registro?")) {
+        if (confirm("Deseja apagar esta peça do histórico?")) {
             let lista = obterHistorico();
             lista = lista.filter(item => item.id !== id);
             salvarHistorico(lista);
@@ -567,23 +660,78 @@
         }
     }
 
+    function formatarMesAno(chaveAnoMes) {
+        const [ano, mes] = chaveAnoMes.split('-');
+        const meses = ['Jan', 'Fev', 'Mar', 'Abr', 'Mai', 'Jun', 'Jul', 'Ago', 'Set', 'Out', 'Nov', 'Dez'];
+        return `${meses[parseInt(mes, 10) - 1]} / ${ano}`;
+    }
+
     function atualizarDashboard() {
-        const lista = obterHistorico();
-        const tbody = document.getElementById('historico_tbody');
-        tbody.innerHTML = '';
+        const listaCompleta = obterHistorico();
+        const formatBRL = (val) => val.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
+        // 1. MONTAR CONTROLE MÊS A MÊS (Sempre de todos os dados registrados)
+        const mesesMap = {};
+        listaCompleta.forEach(item => {
+            const mesChave = item.dataMes || (item.dataISO ? item.dataISO.slice(0, 7) : 'Outros');
+            if (!mesesMap[mesChave]) {
+                mesesMap[mesChave] = { count: 0, grams: 0, cost: 0, revenue: 0, profit: 0 };
+            }
+            mesesMap[mesChave].count += 1;
+            mesesMap[mesChave].grams += item.grams;
+            mesesMap[mesChave].cost += item.totalCost;
+            mesesMap[mesChave].revenue += item.salePrice;
+            mesesMap[mesChave].profit += item.profit;
+        });
+
+        const mensalTbody = document.getElementById('mensal_tbody');
+        mensalTbody.innerHTML = '';
+        const chavesOrdenadas = Object.keys(mesesMap).sort().reverse();
+
+        if (chavesOrdenadas.length === 0) {
+            mensalTbody.innerHTML = `<tr><td colspan="6" style="text-align: center; color: var(--text-dim); padding: 15px;">Nenhum registro encontrado ainda.</td></tr>`;
+        } else {
+            chavesOrdenadas.forEach(chave => {
+                const m = mesesMap[chave];
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td><strong>${chave !== 'Outros' ? formatarMesAno(chave) : chave}</strong></td>
+                    <td>${m.count}</td>
+                    <td>${m.grams >= 1000 ? (m.grams / 1000).toFixed(2) + ' kg' : m.grams + ' g'}</td>
+                    <td>${formatBRL(m.cost)}</td>
+                    <td style="color: #4ade80;">${formatBRL(m.revenue)}</td>
+                    <td style="color: #00ae42; font-weight: bold;">${formatBRL(m.profit)}</td>
+                `;
+                mensalTbody.appendChild(tr);
+            });
+        }
+
+        // 2. APLICAR FILTROS NA LISTA E NOS CARDS SUPERIORES
+        const tipoFiltro = document.getElementById('filter_type').value;
+        const mesSelecionado = document.getElementById('filter_month_val').value;
+        const dataSelecionada = document.getElementById('filter_date_val').value;
+
+        let listaFiltrada = listaCompleta;
+
+        if (tipoFiltro === 'mes' && mesSelecionado) {
+            listaFiltrada = listaCompleta.filter(i => (i.dataMes || i.dataISO?.slice(0, 7)) === mesSelecionado);
+        } else if (tipoFiltro === 'data' && dataSelecionada) {
+            listaFiltrada = listaCompleta.filter(i => i.dataISO === dataSelecionada);
+        }
 
         let totalGrams = 0;
         let totalFilamentRs = 0;
         let totalRevenue = 0;
         let totalProfit = 0;
 
-        const formatBRL = (val) => val.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+        const histTbody = document.getElementById('historico_tbody');
+        histTbody.innerHTML = '';
 
-        if (lista.length === 0) {
-            tbody.innerHTML = `<tr><td colspan="8" style="text-align: center; color: var(--text-dim); padding: 20px;">Nenhum produto registrado ainda. Calcule uma peça e clique em "Salvar nos Produtos Feitos".</td></tr>`;
+        if (listaFiltrada.length === 0) {
+            histTbody.innerHTML = `<tr><td colspan="8" style="text-align: center; color: var(--text-dim); padding: 20px;">Nenhuma peça encontrada para o filtro selecionado.</td></tr>`;
         }
 
-        lista.forEach(item => {
+        listaFiltrada.forEach(item => {
             totalGrams += item.grams;
             totalFilamentRs += item.cFilament;
             totalRevenue += item.salePrice;
@@ -591,7 +739,7 @@
 
             const tr = document.createElement('tr');
             tr.innerHTML = `
-                <td>${item.data}</td>
+                <td>${item.dataExibicao || item.data}</td>
                 <td><strong>${item.nome}</strong></td>
                 <td>${item.grams} g</td>
                 <td>${formatBRL(item.cFilament)}</td>
@@ -600,11 +748,11 @@
                 <td style="color: #00ae42;"><strong>${formatBRL(item.profit)}</strong></td>
                 <td><button class="btn-delete" onclick="removerProduto(${item.id})">🗑️</button></td>
             `;
-            tbody.appendChild(tr);
+            histTbody.appendChild(tr);
         });
 
-        // Atualizar os Cards do Topo
-        document.getElementById('dash_count').innerText = lista.length;
+        // Atualizar os Cards do Topo com o filtro ativo
+        document.getElementById('dash_count').innerText = listaFiltrada.length;
         document.getElementById('dash_filament_g').innerText = totalGrams >= 1000 
             ? (totalGrams / 1000).toFixed(2) + ' kg' 
             : totalGrams + ' g';
