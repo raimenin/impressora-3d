@@ -25,6 +25,8 @@
             --text-dim: #a0a0a0;
             --border: #333333;
             --danger: #ef4444;
+            --blue: #3b82f6;
+            --blue-hover: #2563eb;
         }
 
         * {
@@ -306,6 +308,42 @@
             background: var(--danger);
             color: white;
         }
+
+        /* SEÇÃO DE BACKUP */
+        .backup-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 10px;
+        }
+
+        .btn-backup {
+            flex: 1;
+            min-width: 160px;
+            padding: 10px 14px;
+            border: 1px solid var(--border);
+            background: #2a2a2a;
+            color: #fff;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 0.85rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: all 0.2s;
+        }
+
+        .btn-backup:hover {
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+
+        .btn-backup-blue:hover {
+            border-color: var(--blue);
+            color: var(--blue);
+        }
     </style>
 </head>
 <body>
@@ -319,7 +357,6 @@
     <!-- NAVEGAÇÃO POR ABAS COM ÍCONES VETORIAIS -->
     <div class="tabs">
         <button class="tab-btn active" onclick="trocarAba('calc')">
-            <!-- Ícone Vetorial de Calculadora -->
             <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <rect x="4" y="2" width="16" height="20" rx="2"></rect>
                 <line x1="8" y1="6" x2="16" y2="6"></line>
@@ -335,7 +372,6 @@
             Calculadora
         </button>
         <button class="tab-btn" onclick="trocarAba('historico')">
-            <!-- Ícone Vetorial de Gráfico / Histórico -->
             <svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <line x1="18" y1="20" x2="18" y2="10"></line>
                 <line x1="12" y1="20" x2="12" y2="4"></line>
@@ -559,13 +595,33 @@
             </div>
         </div>
 
+        <!-- CARD DE BACKUP E SEGURANÇA -->
+        <div class="card">
+            <h2>💾 Backup e Segurança dos Dados</h2>
+            <p style="color: var(--text-dim); font-size: 0.85rem; margin-bottom: 12px;">
+                Seus dados ficam salvos no navegador. Faça um backup regular para não perder seu histórico ou para transferir para outro celular/PC.
+            </p>
+            <div class="backup-buttons">
+                <button class="btn-backup" onclick="exportarBackup()">
+                    📥 Baixar Arquivo de Backup (JSON)
+                </button>
+                <button class="btn-backup" onclick="document.getElementById('import_file').click()">
+                    📤 Restaurar Backup Salvo
+                </button>
+                <button class="btn-backup btn-backup-blue" onclick="exportarCSV()">
+                    📊 Exportar para Excel (.CSV)
+                </button>
+            </div>
+            <!-- Input oculto para carregar arquivo -->
+            <input type="file" id="import_file" accept=".json" style="display: none;" onchange="importarBackup(event)">
+        </div>
+
     </div>
 </div>
 
 <script>
     let atualCalculo = {};
 
-    // Data de hoje padrão para novos registros
     document.getElementById('piece_date').value = new Date().toISOString().split('T')[0];
 
     function calcular() {
@@ -791,6 +847,86 @@
         document.getElementById('dash_filament_rs').innerText = `(${formatBRL(totalFilamentRs)})`;
         document.getElementById('dash_revenue').innerText = formatBRL(totalRevenue);
         document.getElementById('dash_profit').innerText = formatBRL(totalProfit);
+    }
+
+    // ==========================================
+    // FUNÇÕES DE BACKUP E EXPORTAÇÃO
+    // ==========================================
+
+    // 1. Exportar Backup em JSON
+    function exportarBackup() {
+        const dados = obterHistorico();
+        if (dados.length === 0) {
+            alert("Não há dados para exportar ainda.");
+            return;
+        }
+
+        const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(dados, null, 2));
+        const downloadAnchor = document.createElement('a');
+        const hoje = new Date().toISOString().split('T')[0];
+        downloadAnchor.setAttribute("href", dataStr);
+        downloadAnchor.setAttribute("download", `backup_impressao3d_${hoje}.json`);
+        document.body.appendChild(downloadAnchor);
+        downloadAnchor.click();
+        downloadAnchor.remove();
+    }
+
+    // 2. Importar / Restaurar Backup
+    function importarBackup(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            try {
+                const dadosImportados = JSON.parse(e.target.result);
+                if (Array.isArray(dadosImportados)) {
+                    if (confirm("Deseja SUBSTITUIR o histórico atual pelo deste arquivo?\n\n- Clique em 'OK' para Substituir tudo.\n- Clique em 'Cancelar' para apenas JUNTAR com os dados que já existem.")) {
+                        salvarHistorico(dadosImportados);
+                    } else {
+                        // Mesclar sem duplicar IDs
+                        const atuais = obterHistorico();
+                        const idsAtuais = new Set(atuais.map(i => i.id));
+                        const novos = dadosImportados.filter(i => !idsAtuais.has(i.id));
+                        salvarHistorico([...atuais, ...novos]);
+                    }
+                    atualizarDashboard();
+                    alert("✅ Backup restaurado com sucesso!");
+                } else {
+                    alert("❌ O arquivo selecionado não é um backup válido.");
+                }
+            } catch (err) {
+                alert("❌ Erro ao ler o arquivo de backup.");
+            }
+            // Limpa o input para poder selecionar o mesmo arquivo se quiser
+            event.target.value = '';
+        };
+        reader.readAsText(file);
+    }
+
+    // 3. Exportar para Planilha Excel (.CSV)
+    function exportarCSV() {
+        const dados = obterHistorico();
+        if (dados.length === 0) {
+            alert("Não há dados para exportar ainda.");
+            return;
+        }
+
+        let csv = "\uFEFFData;Produto;Peso (g);Custo Filamento (R$);Custo Total (R$);Preco Venda (R$);Lucro (R$)\n";
+
+        dados.forEach(item => {
+            csv += `"${item.dataExibicao || item.data}";"${item.nome.replace(/"/g, '""')}";${item.grams};${item.cFilament.toFixed(2).replace('.', ',')};${item.totalCost.toFixed(2).replace('.', ',')};${item.salePrice.toFixed(2).replace('.', ',')};${item.profit.toFixed(2).replace('.', ',')}\n`;
+        });
+
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        const hoje = new Date().toISOString().split('T')[0];
+        link.setAttribute("href", url);
+        link.setAttribute("download", `relatorio_impressoes3d_${hoje}.csv`);
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
     }
 
     calcular();
